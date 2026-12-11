@@ -11,6 +11,7 @@ import (
 	"io"
 	"io/fs"
 	"math"
+	"os"
 	"time"
 
 	"github.com/ekalinin/gopuml/internal/code"
@@ -18,6 +19,7 @@ import (
 	"github.com/ekalinin/gopuml/internal/dot"
 	"github.com/ekalinin/gopuml/internal/engine"
 	"github.com/ekalinin/gopuml/internal/klimt/font"
+	"github.com/ekalinin/gopuml/internal/klimt/g2d"
 	"github.com/ekalinin/gopuml/internal/security"
 )
 
@@ -59,6 +61,10 @@ type Options struct {
 	Diagram, Page int
 	// NoMetadata omits the embedded source from SVG and PNG output.
 	NoMetadata bool
+	// ImageLimit is the largest width and height of PNG images, upstream's
+	// PLANTUML_LIMIT_SIZE: larger images are cut. Zero means the
+	// PLANTUML_LIMIT_SIZE define or environment variable, else 4096.
+	ImageLimit int
 	// NoErrorImage returns syntax errors without an error image.
 	NoErrorImage bool
 	// Defines are preprocessor definitions, in order.
@@ -236,7 +242,7 @@ func (b *Block) Render(ctx context.Context, w io.Writer, page int, opts *Options
 	if o.Format < 0 || int(o.Format) >= len(fileFormats) {
 		return nil, fmt.Errorf("%w: %v", ErrUnsupportedFormat, o.Format)
 	}
-	img, err := b.b.Render(ctx, w, page, engine.Options{Format: fileFormats[o.Format], NoMetadata: o.NoMetadata, DarkMode: o.DarkMode})
+	img, err := b.b.Render(ctx, w, page, engine.Options{Format: fileFormats[o.Format], NoMetadata: o.NoMetadata, DarkMode: o.DarkMode, ImageLimit: o.imageLimit()})
 	if errors.Is(err, engine.ErrNotDrawable) {
 		return nil, fmt.Errorf("%w: %s", ErrUnsupportedDiagram, err)
 	}
@@ -285,6 +291,27 @@ func Render(ctx context.Context, source string, opts *Options) (*Result, error) 
 }
 
 // Encode returns source in the text format of PlantUML server URLs.
+// imageLimit resolves the PNG image size limit of the options: the
+// ImageLimit field, then the PLANTUML_LIMIT_SIZE define, then the
+// environment variable, else g2d.DefaultImageLimit — the order upstream's
+// GraphvizUtils.getenvImageLimit reads its system property and environment.
+func (o *Options) imageLimit() int {
+	if o.ImageLimit > 0 {
+		return o.ImageLimit
+	}
+	for _, d := range o.Defines {
+		if d.Name == "PLANTUML_LIMIT_SIZE" {
+			if v, err := g2d.ImageLimit(d.Value); err == nil {
+				return v
+			}
+		}
+	}
+	if v, err := g2d.ImageLimit(os.Getenv("PLANTUML_LIMIT_SIZE")); err == nil {
+		return v
+	}
+	return g2d.DefaultImageLimit
+}
+
 func Encode(source string) string { return code.Encode(source) }
 
 // Decode returns the source of text in any format PlantUML server URLs use.

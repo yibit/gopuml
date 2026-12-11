@@ -6,6 +6,7 @@ package gopuml
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -106,6 +107,62 @@ func TestInspectBlocks(t *testing.T) {
 	}
 	if b := blocks[1]; b.Name != "" || b.Type != "CLASS" || b.Err != nil {
 		t.Errorf("second block %+v", b)
+	}
+}
+
+func TestRenderPNGImageLimit(t *testing.T) {
+	// PLANTUML_LIMIT_SIZE caps the width and height of PNG images: the
+	// ImageLimit option, then the define, then the environment variable.
+	pngSize := func(t *testing.T, res *Result) (int, int) {
+		t.Helper()
+		var b struct {
+			_      [8]byte
+			_      [4]byte
+			_      [4]byte
+			Width  uint32
+			Height uint32
+		}
+		if err := binary.Read(bytes.NewReader(res.Data), binary.BigEndian, &b); err != nil {
+			t.Fatalf("PNG header: %v", err)
+		}
+		return int(b.Width), int(b.Height)
+	}
+	full, err := Render(context.Background(), seqSource, &Options{Format: PNG})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fullW, _ := pngSize(t, full)
+	capped, err := Render(context.Background(), seqSource, &Options{Format: PNG, ImageLimit: 60})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w, h := pngSize(t, capped); w != 60 || h != 60 {
+		t.Errorf("ImageLimit 60: got %dx%d, want 60x60", w, h)
+	}
+	byDefine, err := Render(context.Background(), seqSource,
+		&Options{Format: PNG, Defines: []Define{{Name: "PLANTUML_LIMIT_SIZE", Value: "60"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w, _ := pngSize(t, byDefine); w != 60 {
+		t.Errorf("PLANTUML_LIMIT_SIZE define: got width %d, want 60", w)
+	}
+	t.Setenv("PLANTUML_LIMIT_SIZE", "60")
+	byEnv, err := Render(context.Background(), seqSource, &Options{Format: PNG})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w, _ := pngSize(t, byEnv); w != 60 {
+		t.Errorf("PLANTUML_LIMIT_SIZE environment: got width %d, want 60", w)
+	}
+	// The option wins over the define and the environment.
+	wide, err := Render(context.Background(), seqSource,
+		&Options{Format: PNG, ImageLimit: 4096, Defines: []Define{{Name: "PLANTUML_LIMIT_SIZE", Value: "60"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w, _ := pngSize(t, wide); w != fullW {
+		t.Errorf("ImageLimit 4096 with define 60: got width %d, want %d", w, fullW)
 	}
 }
 

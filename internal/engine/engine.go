@@ -242,6 +242,9 @@ type Options struct {
 	Format     font.FileFormat
 	NoMetadata bool
 	DarkMode   bool
+	// ImageLimit is the largest width and height of PNG images, upstream's
+	// PLANTUML_LIMIT_SIZE. Zero means the default of g2d.DefaultImageLimit.
+	ImageLimit int
 }
 
 // Render draws one page of the diagram to w.
@@ -254,6 +257,9 @@ func (b *Block) Render(ctx context.Context, w io.Writer, page int, opt Options) 
 		fo := export.NewFileFormatOptionMetadata(opt.Format, !opt.NoMetadata)
 		if opt.DarkMode {
 			fo = fo.WithColorMapper(color.DarkModeMapper)
+		}
+		if opt.ImageLimit > 0 {
+			fo = fo.WithImageLimit(opt.ImageLimit)
 		}
 		data, err := errdiagram.Export(w, b.Diagram, errdiagram.Source{Data: b.Data, Raw: b.Raw}, fo)
 		if err != nil {
@@ -278,6 +284,9 @@ func (b *Block) Render(ctx context.Context, w io.Writer, page int, opt Options) 
 		fo := export.NewFileFormatOptionMetadata(opt.Format, !opt.NoMetadata)
 		if opt.DarkMode {
 			fo = fo.WithColorMapper(color.DarkModeMapper)
+		}
+		if opt.ImageLimit > 0 {
+			fo = fo.WithImageLimit(opt.ImageLimit)
 		}
 		var data export.ImageData
 		var err error

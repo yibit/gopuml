@@ -8,7 +8,9 @@
 //
 // The raster driver draws text with these outlines; text is measured with
 // the metrics tables of internal/klimt/font, so the outlines are only used
-// for their shapes. Host fonts are never read.
+// for their shapes. Characters the DejaVu fonts lack — CJK scripts above
+// all — fall back to a host font with TrueType outlines (see hostfont.go),
+// as Java's logical fonts fall back to the host fonts.
 //
 // The fonts are the unmodified TrueType files, compressed with gzip
 // (fonts/*.ttf.gz); their license is fonts/LICENSE-DejaVu.txt (Bitstream
@@ -162,19 +164,21 @@ func load(name string) (*Face, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parse(name, data)
+	return parse(name, data, 0)
 }
 
 // parse reads the tables the outlines need: head, maxp, hhea, hmtx, loca,
-// glyf and cmap.
-func parse(name string, data []byte) (*Face, error) {
-	if len(data) < 12 {
+// glyf and cmap. base is the offset of the font's directory in data, nonzero
+// for the members of a TrueType collection; table offsets are absolute in
+// both plain fonts and collections.
+func parse(name string, data []byte, base int) (*Face, error) {
+	if len(data) < base+12 {
 		return nil, errFont
 	}
-	n := int(binary.BigEndian.Uint16(data[4:]))
+	n := int(binary.BigEndian.Uint16(data[base+4:]))
 	tables := map[string][]byte{}
 	for i := range n {
-		at := 12 + 16*i
+		at := base + 12 + 16*i
 		if at+16 > len(data) {
 			return nil, errFont
 		}

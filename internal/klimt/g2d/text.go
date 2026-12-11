@@ -20,9 +20,9 @@ import (
 //   - text as path (DriverTextAsPathG2d): the outlines at their fractional
 //     positions are filled as a shape, so they scale with the transform.
 //
-// Glyphs come from the embedded DejaVu fonts; a character the face lacks is
-// taken from the other embedded families, else drawn as the missing glyph,
-// as Java's logical fonts do with their fallback fonts.
+// Glyphs come from the embedded DejaVu fonts; a character they lack is
+// taken from the host face (see hostfont.go), else drawn as the missing
+// glyph, as Java's logical fonts do with their fallback fonts.
 
 // glyphKey identifies a cached outline.
 type glyphKey struct {
@@ -44,8 +44,10 @@ func (c glyphCache) outline(face *dejavu.Face, gid, ppem int) []dejavu.Segment {
 	return s
 }
 
-// glyphFor returns the face and glyph Java draws a code point with.
-// Control characters are invisible.
+// glyphFor returns the face and glyph Java draws a code point with: the
+// embedded face of the font, its embedded fallbacks, then the host face for
+// the scripts the embedded fonts do not cover (as Java's logical fonts fall
+// back to the host fonts). Control characters are invisible.
 func glyphFor(f font.AwtFont, cp rune) (*dejavu.Face, int, bool) {
 	if cp < 0x20 || cp == 0x7F {
 		return nil, 0, false
@@ -59,6 +61,11 @@ func glyphFor(f font.AwtFont, cp rune) (*dejavu.Face, int, bool) {
 			if gid := fb.GlyphIndex(cp); gid != 0 {
 				return fb, gid, true
 			}
+		}
+	}
+	if host := dejavu.HostFace(); host != nil {
+		if gid := host.GlyphIndex(cp); gid != 0 {
+			return host, gid, true
 		}
 	}
 	return primary, 0, true

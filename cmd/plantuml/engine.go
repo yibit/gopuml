@@ -97,6 +97,6 @@ func (b cliBlock) Render(w io.Writer, page int, opt cli.RenderOptions) (int, err
 	if !ok {
 		return 0, fmt.Errorf("format %s is not supported", opt.Format)
 	}
-	img, err := b.Block.Render(context.Background(), w, page, engine.Options{Format: f, NoMetadata: opt.NoMetadata, DarkMode: opt.DarkMode})
+	img, err := b.Block.Render(context.Background(), w, page, engine.Options{Format: f, NoMetadata: opt.NoMetadata, DarkMode: opt.DarkMode, ImageLimit: opt.ImageLimit})
 	return img.Status, err
 }

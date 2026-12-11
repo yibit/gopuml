@@ -27,6 +27,7 @@ import (
 	"github.com/ekalinin/gopuml/internal/code"
 	"github.com/ekalinin/gopuml/internal/dot"
 	"github.com/ekalinin/gopuml/internal/jfmt"
+	"github.com/ekalinin/gopuml/internal/klimt/g2d"
 	"github.com/ekalinin/gopuml/internal/security"
 	"github.com/ekalinin/gopuml/internal/server"
 	"github.com/ekalinin/gopuml/internal/text"
@@ -284,7 +285,29 @@ func (r *run) threads() int {
 func (r *run) failFast() bool { return r.p.IsTrue(FailFast) || r.p.IsTrue(FailFast2) }
 
 func (r *run) renderOptions() RenderOptions {
-	return RenderOptions{Format: r.format, NoMetadata: r.p.IsTrue(NoMetadata), DarkMode: r.p.IsTrue(DarkMode)}
+	return RenderOptions{Format: r.format, NoMetadata: r.p.IsTrue(NoMetadata), DarkMode: r.p.IsTrue(DarkMode),
+		ImageLimit: r.imageLimit()}
+}
+
+// imageLimit is upstream's GraphvizUtils.getenvImageLimit: the
+// PLANTUML_LIMIT_SIZE define (-D) when it holds a number, else the
+// environment variable, else zero for the default.
+func (r *run) imageLimit() int {
+	for _, kv := range r.defines() {
+		if kv.Key == "PLANTUML_LIMIT_SIZE" && kv.HasValue {
+			if v, err := g2d.ImageLimit(kv.Value); err == nil {
+				return v
+			}
+		}
+	}
+	getenv := r.Getenv
+	if getenv == nil {
+		getenv = os.Getenv
+	}
+	if v, err := g2d.ImageLimit(getenv("PLANTUML_LIMIT_SIZE")); err == nil && v != g2d.DefaultImageLimit {
+		return v
+	}
+	return 0
 }
 
 // outputDir is CliOptions.getOutputDir: the -o value without enclosing

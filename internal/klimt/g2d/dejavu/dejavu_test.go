@@ -162,10 +162,10 @@ func TestConcurrentLoad(t *testing.T) {
 }
 
 func TestParseErrors(t *testing.T) {
-	if _, err := parse("x", []byte("short")); err == nil {
+	if _, err := parse("x", []byte("short"), 0); err == nil {
 		t.Error("short data")
 	}
-	if _, err := parse("x", make([]byte, 64)); err == nil {
+	if _, err := parse("x", make([]byte, 64), 0); err == nil {
 		t.Error("no tables")
 	}
 	if _, err := parseCmap([]byte{0, 0, 0, 1, 0, 9, 0, 9, 0, 0, 0, 12, 0, 6, 0, 0}); err == nil {

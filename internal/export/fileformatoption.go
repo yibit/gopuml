@@ -9,6 +9,7 @@ import (
 	"github.com/ekalinin/gopuml/internal/klimt"
 	"github.com/ekalinin/gopuml/internal/klimt/color"
 	"github.com/ekalinin/gopuml/internal/klimt/font"
+	"github.com/ekalinin/gopuml/internal/klimt/g2d"
 )
 
 // optString is a string that may be missing (null upstream).
@@ -32,6 +33,7 @@ type FileFormatOption struct {
 	colorMapper         *color.ColorMapper
 	decimal             int
 	debugSvek           bool
+	imageLimit          int
 }
 
 // NewFileFormatOption returns the option of a format, with metadata.
@@ -45,6 +47,23 @@ func NewFileFormatOptionMetadata(fileFormat font.FileFormat, withMetadata bool) 
 	return FileFormatOption{fileFormat: fileFormat, withMetadata: withMetadata,
 		tikzFontDistortion: klimt.TikzFontDistortionDefault(), scale: 1.0, colorMapper: color.IdentityMapper,
 		decimal: -1}
+}
+
+// WithImageLimit returns the option with the largest width and height of
+// PNG images, upstream's PLANTUML_LIMIT_SIZE. A value below 1 means the
+// default.
+func (o FileFormatOption) WithImageLimit(limit int) FileFormatOption {
+	o.imageLimit = limit
+	return o
+}
+
+// ImageLimit returns the largest width and height of PNG images: the value
+// of WithImageLimit, else g2d.DefaultImageLimit.
+func (o FileFormatOption) ImageLimit() int {
+	if o.imageLimit > 0 {
+		return o.imageLimit
+	}
+	return g2d.DefaultImageLimit
 }
 
 // DefaultStringBounder returns the text measurer of the format, upstream's

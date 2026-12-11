@@ -83,4 +83,7 @@ type RenderOptions struct {
 	NoMetadata bool
 	// DarkMode renders with upstream's dark color mapping.
 	DarkMode bool
+	// ImageLimit is the largest width and height of PNG images, upstream's
+	// PLANTUML_LIMIT_SIZE. Zero means the default of g2d.DefaultImageLimit.
+	ImageLimit int
 }

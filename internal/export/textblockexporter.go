@@ -350,13 +350,15 @@ type Builder struct {
 
 // NewBuilder returns a builder for a decorated text block and an output
 // format: white background (black in dark mode, or the background of the
-// text block when it has one), no margin, no metadata, seed 42, status 0.
+// text block when it has one), no margin, no metadata, seed 42, status 0,
+// and the image limit of the format option (g2d.DefaultImageLimit when the
+// option sets none).
 // isHandwritten selects the handwritten mode, which is not ported yet
 // (ExportTo gives an ErrNotImplemented error).
 func NewBuilder(textBlock klimt.TextBlock, fileFormatOption FileFormatOption, isHandwritten bool) *Builder {
 	b := &Builder{textBlock: textBlock, fileFormatOption: fileFormatOption, isHandwritten: isHandwritten,
 		backcolor: color.White.WithDark(color.Black), margin: klimt.ClockwiseNone(), seed: 42,
-		imageLimit: g2d.DefaultImageLimit}
+		imageLimit: fileFormatOption.ImageLimit()}
 	if bc := textBlock.Backcolor(); bc != nil {
 		b.backcolor = bc
 	}
