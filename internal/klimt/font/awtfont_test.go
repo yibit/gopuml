@@ -160,8 +160,9 @@ func TestFamilyResolution(t *testing.T) {
 }
 
 // TestAwtFontMeasures checks values printed by the reference JVM for
-// "Hello World iiiWWW 123 é中а" at size 13. Serif bold is taller than the
-// other fonts.
+// "Hello World iiiWWW 123 é中а" at size 13, except that 中 takes a full em
+// as in the CJK fallback fonts of a JVM with CJK fonts (see eastasian.go).
+// Serif bold is taller than the other fonts.
 func TestAwtFontMeasures(t *testing.T) {
 	const text = "Hello World iiiWWW 123 é中а"
 	tests := []struct {
@@ -169,17 +170,17 @@ func TestAwtFontMeasures(t *testing.T) {
 		style         AwtStyle
 		width, height float64
 	}{
-		{"SansSerif", AwtPlain, 185.47216796875, 15.1328125},
-		{"SansSerif", AwtBold, 208.0, 15.1328125},
-		{"Serif", AwtPlain, 192.20068359375, 15.1328125},
-		{"Serif", AwtBold, 211.59912109375, 15.2724609375},
-		{"Monospaced", AwtPlain, 203.4931640625, 15.1328125},
-		{"Monospaced", AwtBold, 203.4931640625, 15.1328125},
-		{"Arial", AwtPlain, 185.47216796875, 15.1328125},
-		{"Courier", AwtPlain, 203.4931640625, 15.1328125},
-		{"DialogInput", AwtPlain, 203.4931640625, 15.1328125},
-		{"Helvetica", AwtBold, 208.0, 15.1328125},
-		{"TimesRoman", AwtBold, 211.59912109375, 15.2724609375},
+		{"SansSerif", AwtPlain, 190.6708984375, 15.1328125},
+		{"SansSerif", AwtBold, 213.19873046875, 15.1328125},
+		{"Serif", AwtPlain, 197.3994140625, 15.1328125},
+		{"Serif", AwtBold, 216.7978515625, 15.2724609375},
+		{"Monospaced", AwtPlain, 208.66650390625, 15.1328125},
+		{"Monospaced", AwtBold, 208.66650390625, 15.1328125},
+		{"Arial", AwtPlain, 190.6708984375, 15.1328125},
+		{"Courier", AwtPlain, 208.66650390625, 15.1328125},
+		{"DialogInput", AwtPlain, 208.66650390625, 15.1328125},
+		{"Helvetica", AwtBold, 213.19873046875, 15.1328125},
+		{"TimesRoman", AwtBold, 216.7978515625, 15.2724609375},
 	}
 	for _, tt := range tests {
 		f := NewAwtFont(tt.name, tt.style, 13)

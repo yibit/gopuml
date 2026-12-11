@@ -113,12 +113,13 @@ func TestUFontFaceDeriveFont(t *testing.T) {
 			t.Errorf("%v: got %s %v %d", tt.face, f.Family(), f.Style(), f.Size())
 		}
 	}
-	// Values printed by the reference JVM for WEIGHT_SEMIBOLD and WEIGHT_HEAVY.
+	// Values printed by the reference JVM for WEIGHT_SEMIBOLD and
+	// WEIGHT_HEAVY, with 中 at a full em as in eastasian.go.
 	const text = "Hello World iiiWWW 123 é中а"
 	semi := NewUFontFaceCss(StyleNormal, 600).DeriveFont(base).StringBounds(text).Width
 	heavy := NewUFontFaceCss(StyleNormal, 800).DeriveFont(base).StringBounds(text).Width
-	if semi != 185.47216796875 || heavy != 208.0 {
-		t.Errorf("semibold %v, heavy %v; want 185.47216796875, 208", semi, heavy)
+	if semi != 190.6708984375 || heavy != 213.19873046875 {
+		t.Errorf("semibold %v, heavy %v; want 190.6708984375, 213.19873046875", semi, heavy)
 	}
 }
 

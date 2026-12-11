@@ -56,9 +56,11 @@ func faceOfStyle(t *testing.T, style string) UFontFace {
 	return UFontFace{}
 }
 
-// TestSamples checks the 1000 texts measured by the reference JVM. The
-// acceptance criterion is 0.01 px; the tables reproduce Java's values
-// exactly.
+// TestSamples checks the 1000 texts measured by the reference JVM. Samples
+// with East Asian Wide or Fullwidth code points hold the widths of this
+// implementation instead: the reference JVM was not run with CJK fonts,
+// where those code points take a full em (see eastasian.go). The acceptance
+// criterion is 0.01 px; the tables reproduce the values exactly.
 func TestSamples(t *testing.T) {
 	const tolerance = 0.01
 	bounders := []StringBounder{NewStringBounderSvg(nil), StringBounderAwt{}}

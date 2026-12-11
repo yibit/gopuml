@@ -113,8 +113,13 @@ func TestMetricsAdvanceLookup(t *testing.T) {
 			}
 		}
 		if i+1 < len(m.ranges) && r.end() < m.ranges[i+1].first {
-			if got, ok := m.Advance(r.end()); ok || got != m.MissingAdvance {
-				t.Fatalf("U+%04X: got %v %v, want the missing advance", r.end(), got, ok)
+			gap := r.end()
+			want := m.MissingAdvance
+			if isEastAsianWide(gap) {
+				want = m.RefSize
+			}
+			if got, ok := m.Advance(gap); ok || got != want {
+				t.Fatalf("U+%04X: got %v %v, want %v false", gap, got, ok, want)
 			}
 		}
 	}

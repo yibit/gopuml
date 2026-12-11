@@ -61,7 +61,8 @@ func (r advanceRange) end() rune { return r.first + rune(len(r.advances)) }
 
 // Advance returns the advance of cp at RefSize and whether the font can
 // display cp, as Java's Font.canDisplay. Code points the font cannot display
-// get MissingAdvance.
+// get MissingAdvance, except East Asian Wide and Fullwidth ones, which take
+// a full em as in the CJK fallback fonts of the reference JVM.
 func (m *Metrics) Advance(cp rune) (float32, bool) {
 	i, found := slices.BinarySearchFunc(m.ranges, cp, func(r advanceRange, cp rune) int {
 		switch {
@@ -73,6 +74,12 @@ func (m *Metrics) Advance(cp rune) (float32, bool) {
 		return 0
 	})
 	if !found {
+		if isEastAsianWide(cp) {
+			// East Asian Wide and Fullwidth code points take a full em in
+			// the CJK fallback fonts of the reference JVM; MissingAdvance
+			// (the width of a .notdef box) would underestimate them.
+			return m.RefSize, false
+		}
 		return m.MissingAdvance, false
 	}
 	r := m.ranges[i]
